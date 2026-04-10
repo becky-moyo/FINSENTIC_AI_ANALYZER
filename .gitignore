@@ -43,6 +43,7 @@ tmp/
 *.pdf
 *.docx
 *.txt
+!requirements.txt
 
 # Jupyter Notebook Configurations
 .ipynb_checkpoints/
