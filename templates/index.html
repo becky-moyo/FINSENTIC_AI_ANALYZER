@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sentiment Analyzer</title>
+</head>
+<body>
+    <h2>Banking Sentiment Analysis</h2>
+    <form id="sentimentForm">
+        <textarea id="text" rows="4" cols="50" placeholder="Enter Shona comment..."></textarea><br><br>
+        <button type="button" onclick="analyze()">Analyze</button>
+    </form>
+
+    <h3>Result:</h3>
+    <pre id="result"></pre>
+
+    <script>
+        async function analyze() {
+            let text = document.getElementById("text").value;
+            let response = await fetch("/predict", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({text: text})
+            });
+            let result = await response.json();
+            document.getElementById("result").innerText = JSON.stringify(result, null, 2);
+        }
+    </script>
+</body>
+</html>

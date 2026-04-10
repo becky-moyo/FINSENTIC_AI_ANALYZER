@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block scripts %}
+<script>
+    // 1. Chart.js Setup
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('sentimentChart').getContext('2d');
+        const myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Positive', 'Negative', 'Neutral'],
+                datasets: [{
+                    data: [{{ stats.sentiment_data.positive }}, {{ stats.sentiment_data.negative }}, {{ stats.sentiment_data.neutral }}],
+                    backgroundColor: ['#38bdf8', '#fb7185', '#fbbf24'],
+                    borderColor: 'rgba(255, 255, 255, 0.05)',
+                    borderWidth: 2,
+                    hoverOffset: 15
+                }]
+            },
+            options: {
+                cutout: '75%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) label += ': ';
+                                if (context.parsed !== null) label += context.parsed + ' analyzes';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // 1.5 Custom Legend Interactivity Logic
+        document.querySelectorAll('.legend-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const index = item.getAttribute('data-index');
+                myChart.toggleDataVisibility(index);
+                myChart.update();
+                // Visual feedback that dataset is hidden
+                if (myChart.getDataVisibility(index)) {
+                    item.style.opacity = '1';
+                    item.style.textDecoration = 'none';
+                    item.querySelector('i').style.filter = 'grayscale(0%)';
+                } else {
+                    item.style.opacity = '0.5';
+                    item.style.textDecoration = 'line-through';
+                    item.querySelector('i').style.filter = 'grayscale(100%)';
+                }
+            });
+        });
+
+        // 2. Intelligence Pagination
+        const rowsPerPage = 5;
+        let currentPage = 1;
+        const rows = Array.from(document.querySelectorAll('.analysis-row'));
+        const totalPages = Math.ceil(rows.length / rowsPerPage);
+
+        function showPage(page) {
+            const start = (page - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            
+            rows.forEach((row, index) => {
+                row.style.display = (index >= start && index < end) ? 'table-row' : 'none';
+            });
+
+            const paginationInfo = document.getElementById('paginationInfo');
+            if (paginationInfo) {
+                paginationInfo.innerText = `Showing ${rows.length > 0 ? start + 1 : 0}-${Math.min(end, rows.length)} of ${rows.length} analyzes`;
+            }
+            
+            document.getElementById('prevPage').disabled = (page === 1);
+            document.getElementById('nextPage').disabled = (page === totalPages || totalPages === 0);
+        }
+
+        document.getElementById('prevPage').onclick = () => { if(currentPage > 1) showPage(--currentPage); };
+        document.getElementById('nextPage').onclick = () => { if(currentPage < totalPages) showPage(++currentPage); };
+
+        showPage(1);
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 reveal">
+    <!-- Header -->
+    <div class="col-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="display-5 sora-font mb-2">Intelligence Hub</h1>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="col-md-4">
+        <div class="glass-card stat-card p-4">
+            <div class="text-muted small fw-bold text-uppercase mb-3">Total Analyzes</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="glass-card stat-card p-4">
+            <div class="text-muted small fw-bold text-uppercase mb-3">System Confidence</div>
+            <div class="stat-value">{{ stats.avg_confidence }}%</div>
+            <div class="small text-muted">DistilRoBERTa Benchmarked</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-card stat-card p-4">
+            <div class="text-muted small fw-bold text-uppercase mb-3">Processing Speed</div>
+            <div class="stat-value">~0.4s</div>
+            <div class="small text-muted">Per segment latency</div>
+        </div>
+    </div>
+
+    <!-- Recent Intelligence Feed -->
+    <div class="col-lg-8">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="sora-font mb-0">Recent Intelligence</h4>
+                <a href="{{ url_for('sentiment_analyzer_tool') }}" class="btn btn-sm btn-outline-info rounded-pill px-3">Start New Analysis</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-borderless align-middle text-muted" id="historyTable">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <th class="pb-3 ps-4">Source Snippet</th>
+                            <th class="pb-3">Verdict</th>
+                            <th class="pb-3">Confidence</th>
+                            <th class="pb-3 text-end pe-4">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in stats.recent %}
+                        <tr class="analysis-row" style="border-bottom: 1px solid rgba(255,255,255,0.02); transition: background 0.3s;">
+                            <td class="ps-4 text-white fw-medium py-3">{{ h.message[:50] }}...</td>
+                            <td>
+                                <span class="badge rounded-pill {% if h.sentiment_label == 'POSITIVE' %}bg-success-subtle text-success{% elif h.sentiment_label == 'NEGATIVE' %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning{% endif %} px-3">
+                                    {{ h.sentiment_label }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1 bg-dark" style="height: 4px; width: 40px;">
+                                        <div class="progress-bar {% if h.sentiment_label == 'POSITIVE' %}bg-success{% elif h.sentiment_label == 'NEGATIVE' %}bg-danger{% else %}bg-warning{% endif %}" style="width: {{ h.sentiment_score * 100 }}%"></div>
+                                    </div>
+                                    <span class="small">{{ (h.sentiment_score * 100) | round(1) }}%</span>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4 small">{{ h.created_at.strftime('%H:%M:%S') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Professional Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-4 px-2">
+                <div class="small text-muted" id="paginationInfo">Showing 1-5 of {{ stats.recent|length }} analyzes</div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-info rounded-pill px-4" id="prevPage" disabled><i class="bi bi-chevron-left"></i></button>
+                    <button class="btn btn-sm btn-outline-info rounded-pill px-4" id="nextPage"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- AI Distribution Preview -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100 d-flex flex-column align-items-center">
+            <h4 class="sora-font mb-4 text-center">Sentiment Mix</h4>
+            <div style="width: 100%; height: 220px; position: relative;">
+                <canvas id="sentimentChart"></canvas>
+            </div>
+            <div class="mt-4 w-100 px-2" id="custom-legend">
+                <div class="d-flex justify-content-between small text-muted mb-2 legend-item" data-index="0" style="cursor: pointer; transition: all 0.2s;">
+                    <span><i class="bi bi-circle-fill text-info me-2"></i> Positivity</span>
+                    <span>{{ stats.percentages.positive }}%</span>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mb-2 legend-item" data-index="1" style="cursor: pointer; transition: all 0.2s;">
+                    <span><i class="bi bi-circle-fill text-danger me-2"></i> Critical</span>
+                    <span>{{ stats.percentages.negative }}%</span>
+                </div>
+                <div class="d-flex justify-content-between small text-muted legend-item" data-index="2" style="cursor: pointer; transition: all 0.2s;">
+                    <span><i class="bi bi-circle-fill text-warning me-2"></i> Neutral</span>
+                    <span>{{ stats.percentages.neutral }}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

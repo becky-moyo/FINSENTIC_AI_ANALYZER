@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row g-5 reveal">
+    <!-- Feedback Form -->
+    <div class="col-lg-5">
+        <div class="glass-card p-5 h-100">
+            <h2 class="sora-font mb-5">Tell me what you think</h2>
+            
+            <form action="{{ url_for('support') }}" method="POST">
+                <div class="mb-4">
+                    <label class="small text-muted fw-bold text-uppercase mb-2 d-block">Your Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="Enter your name or keep it anonymous..." value="Anonymous">
+                </div>
+                
+                <div class="mb-5">
+                    <label class="small text-muted fw-bold text-uppercase mb-2 d-block">Feedback & Comments</label>
+                    <textarea name="comment" class="form-control" rows="6" placeholder="" required></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100 py-3 shadow-lg">
+                    <i class="bi bi-send-fill me-2"></i> Submit Feedback
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Live Feed -->
+    <div class="col-lg-7">
+        <h2 class="sora-font mb-4 px-3 text-info">What others are saying</h2>
+        <div class="px-3" style="max-height: 700px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(56, 189, 248, 0.3) transparent;">
+            <style>
+                .feedback-container::-webkit-scrollbar { width: 6px; }
+                .feedback-container::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.2); border-radius: 10px; }
+                
+                /* Container for all comments */
+                .feedback-list {
+                    border-left: 2px solid rgba(255, 255, 255, 0.1);
+                    padding-left: 20px;
+                }
+                
+                /* The individual comment block */
+                .comment-item {
+                    background: transparent !important;
+                    border: none !important;
+                    padding-bottom: 24px;
+                    margin-bottom: 24px;
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+                }
+                .comment-item:last-child { border-bottom: none !important; }
+                
+                .comment-text {
+                    font-size: 0.9rem;
+                    color: rgba(255, 255, 255, 0.8);
+                    font-style: italic;
+                    margin-top: 5px;
+                    line-height: 1.6;
+                }
+                
+                /* Styling the Name and Date */
+                .comment-header {
+                    font-size: 0.8rem;
+                    text-transform: uppercase;
+                    letter-spacing: 1px;
+                }
+
+                .vote-btn { transition: all 0.2s; cursor: pointer; }
+                .vote-btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
+                .vote-btn.active-like { background: rgba(56, 189, 248, 0.2) !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+                .vote-btn.active-dislike { background: rgba(251, 113, 133, 0.2) !important; box-shadow: 0 0 10px rgba(251, 113, 133, 0.3); }
+            </style>
+            <div class="feedback-container feedback-list">
+                {% if feedbacks %}
+                    {% for feed in feedbacks %}
+                    <div class="comment-item feedback-card reveal">
+                        <div class="comment-header d-flex align-items-center">
+                            <strong class="text-info">{{ feed.name }}</strong>
+                            <span style="opacity: 0.5; margin-left: 10px; text-transform: none; letter-spacing: normal;">
+                                <i class="bi bi-clock me-1"></i> {{ feed.created_at.strftime('%d %b %Y') }}
+                            </span>
+                        </div>
+                        <p class="comment-text">"{{ feed.comment }}"</p>
+                        
+                        <div class="d-flex gap-3 mt-3">
+                            <div class="vote-btn rounded-pill px-3 py-1 d-flex align-items-center gap-2" style="border: 1px solid rgba(56, 189, 248, 0.4); color: #38bdf8; background: rgba(56, 189, 248, 0.05);" onclick="vote({{ feed.id }}, 'like', this)">
+                                <i class="bi bi-hand-thumbs-up"></i>
+                                <span class="small fw-bold like-count">{{ feed.likes }}</span>
+                            </div>
+                            <div class="vote-btn rounded-pill px-3 py-1 d-flex align-items-center gap-2" style="border: 1px solid rgba(251, 113, 133, 0.4); color: #fb7185; background: rgba(251, 113, 133, 0.05);" onclick="vote({{ feed.id }}, 'dislike', this)">
+                                <i class="bi bi-hand-thumbs-down"></i>
+                                <span class="small fw-bold dislike-count">{{ feed.dislikes }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="glass-card p-5 text-center">
+                        <i class="bi bi-chat-heart text-muted display-1 mb-4"></i>
+                        <p class="text-muted">No public feedback yet. Be the first to share your experience!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+    function vote(id, type, element) {
+        fetch(`/feedback/vote/${id}/${type}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const card = element.closest('.feedback-card');
+                card.querySelector('.like-count').innerText = data.likes;
+                card.querySelector('.dislike-count').innerText = data.dislikes;
+                
+                // Visual feedback
+                element.classList.add(type === 'like' ? 'active-like' : 'active-dislike');
+                setTimeout(() => {
+                    element.classList.remove('active-like', 'active-dislike');
+                }, 1000);
+            }
+        })
+        .catch(err => console.error('Error voting:', err));
+    }
+</script>
+{% endblock %}
+{% endblock %}

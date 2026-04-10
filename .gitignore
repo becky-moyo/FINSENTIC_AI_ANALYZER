@@ -1,0 +1,67 @@
+# Byte-compiled / optimized Python files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+venv/
+env/
+.env_folder/
+.venv/
+env.bak/
+venv.bak/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.flaskenv
+
+# Local Database & Instance Data
+instance/
+*.db
+*.sqlite
+*.sqlite3
+finsentic.db
+
+# App Specific / Legacy Data
+scratch/
+finbert_english/
+logs/
+*.log
+
+# Machine Learning & Caches
+.cache/
+.huggingface/
+huggingface/
+tmp/
+
+# Raw Data, Exports & Media Uploads
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.pdf
+*.docx
+*.txt
+
+# Jupyter Notebook Configurations
+.ipynb_checkpoints/
+finsentic_model_analysis.ipynb
+
+# Development Tools & IDEs
+.vscode/
+.idea/
+.pytest_cache/
+__pypackages__/
+*.swp
+*.swo
+
+# OS Specific Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+ehthumbs_vista.db
+[Tt]humbs.db
